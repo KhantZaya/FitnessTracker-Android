@@ -61,6 +61,7 @@ dependencies {
     implementation(libs.lifecycle.runtime.ktx)
     implementation(libs.lifecycle.runtime.compose)
     implementation(libs.lifecycle.viewmodel.compose)
+    implementation(libs.androidx.material3)
     debugImplementation(libs.compose.ui.tooling)
 
     // Hilt
