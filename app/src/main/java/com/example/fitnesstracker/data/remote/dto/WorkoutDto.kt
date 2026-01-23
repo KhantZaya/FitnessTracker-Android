@@ -1,5 +1,6 @@
 package com.example.fitnesstracker.data.remote.dto
 
+import com.example.fitnesstracker.domain.model.Activity
 import com.example.fitnesstracker.domain.model.Workout
 import com.google.gson.annotations.SerializedName
 import java.time.LocalDateTime
