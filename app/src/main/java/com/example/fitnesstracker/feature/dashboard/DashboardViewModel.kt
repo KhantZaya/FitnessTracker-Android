@@ -27,6 +27,7 @@ data class DashboardUiState(
     val errorMessage: String? = null,
     val workoutsThisWeek: Int = 0,
     val caloriesThisWeek: Double = 0.0,
+    val distanceThisWeek: Double = 0.0,
     val activeGoals: List<FitnessGoal> = emptyList(),
     val userName: String = ""
 )
@@ -61,7 +62,8 @@ class DashboardViewModel @Inject constructor(
                         _uiState.update { 
                             it.copy(
                                 workoutsThisWeek = weekStats.first,
-                                caloriesThisWeek = weekStats.second
+                                caloriesThisWeek = weekStats.second,
+                                distanceThisWeek = weekStats.third
                             ) 
                         }
                     }
@@ -99,7 +101,7 @@ class DashboardViewModel @Inject constructor(
     /**
      * Calculates workouts count and total calories for the current week.
      */
-    private fun calculateWeekStats(workouts: List<Workout>): Pair<Int, Double> {
+    private fun calculateWeekStats(workouts: List<Workout>): Triple<Int, Double, Double> {
         val now = LocalDateTime.now()
         val weekFields = WeekFields.of(Locale.getDefault())
         val currentWeek = now.get(weekFields.weekOfWeekBasedYear())
@@ -113,7 +115,8 @@ class DashboardViewModel @Inject constructor(
 
         val count = thisWeekWorkouts.size
         val calories = thisWeekWorkouts.sumOf { it.caloriesBurned }
-        return Pair(count, calories)
+        val distance = thisWeekWorkouts.sumOf { it.distanceKm ?: 0.0 }
+        return Triple(count, calories, distance)
     }
 
     fun logout() {

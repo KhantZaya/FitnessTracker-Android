@@ -16,40 +16,62 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 
+object FitTrackerColors {
+    val Primary = Color(0xFF00C853)
+    val PrimaryDark = Color(0xFF00A843)
+    val PrimaryLight = Color(0xFF69F0AE)
+    val Secondary = Color(0xFF1E1E1E)
+    val Surface = Color(0xFFF5F5F5)
+    val SurfaceDark = Color(0xFF2A2A2A)
+    val CardBackground = Color.White
+    val TextPrimary = Color(0xFF1A1A1A)
+    val TextSecondary = Color(0xFF757575)
+    val TextOnDark = Color.White
+    val Orange = Color(0xFFFF9800)
+    val Blue = Color(0xFF2196F3)
+    val Purple = Color(0xFF9C27B0)
+    val Red = Color(0xFFE53935)
+    val ProgressBackground = Color(0xFFE8F5E9)
+}
+
 private val LightColorScheme = lightColorScheme(
-    primary = Color(0xFF1976D2),
+    primary = FitTrackerColors.Primary,
     onPrimary = Color.White,
-    primaryContainer = Color(0xFFBBDEFB),
-    onPrimaryContainer = Color(0xFF0D47A1),
-    secondary = Color(0xFF26A69A),
+    primaryContainer = FitTrackerColors.ProgressBackground,
+    onPrimaryContainer = FitTrackerColors.PrimaryDark,
+    secondary = FitTrackerColors.Blue,
     onSecondary = Color.White,
-    secondaryContainer = Color(0xFFB2DFDB),
-    onSecondaryContainer = Color(0xFF00695C),
-    tertiary = Color(0xFFFF7043),
+    secondaryContainer = Color(0xFFE3F2FD),
+    onSecondaryContainer = Color(0xFF1565C0),
+    tertiary = FitTrackerColors.Orange,
     onTertiary = Color.White,
-    background = Color(0xFFFAFAFA),
-    onBackground = Color(0xFF1C1B1F),
-    surface = Color.White,
-    onSurface = Color(0xFF1C1B1F),
-    error = Color(0xFFB00020),
+    background = FitTrackerColors.Surface,
+    onBackground = FitTrackerColors.TextPrimary,
+    surface = FitTrackerColors.CardBackground,
+    onSurface = FitTrackerColors.TextPrimary,
+    surfaceVariant = Color(0xFFEEEEEE),
+    onSurfaceVariant = FitTrackerColors.TextSecondary,
+    error = FitTrackerColors.Red,
     onError = Color.White
 )
 
 private val DarkColorScheme = darkColorScheme(
-    primary = Color(0xFF90CAF9),
-    onPrimary = Color(0xFF0D47A1),
-    primaryContainer = Color(0xFF1565C0),
-    onPrimaryContainer = Color(0xFFBBDEFB),
-    secondary = Color(0xFF80CBC4),
-    onSecondary = Color(0xFF00695C),
-    secondaryContainer = Color(0xFF00897B),
-    onSecondaryContainer = Color(0xFFB2DFDB),
-    tertiary = Color(0xFFFFAB91),
-    onTertiary = Color(0xFFBF360C),
-    background = Color(0xFF121212),
-    onBackground = Color(0xFFE6E1E5),
-    surface = Color(0xFF1E1E1E),
-    onSurface = Color(0xFFE6E1E5),
+    primary = FitTrackerColors.Primary,
+    onPrimary = Color.Black,
+    primaryContainer = Color(0xFF003D00),
+    onPrimaryContainer = FitTrackerColors.PrimaryLight,
+    secondary = Color(0xFF64B5F6),
+    onSecondary = Color.Black,
+    secondaryContainer = Color(0xFF1565C0),
+    onSecondaryContainer = Color(0xFFBBDEFB),
+    tertiary = Color(0xFFFFB74D),
+    onTertiary = Color.Black,
+    background = FitTrackerColors.Secondary,
+    onBackground = FitTrackerColors.TextOnDark,
+    surface = FitTrackerColors.SurfaceDark,
+    onSurface = FitTrackerColors.TextOnDark,
+    surfaceVariant = Color(0xFF3A3A3A),
+    onSurfaceVariant = Color(0xFFB0B0B0),
     error = Color(0xFFCF6679),
     onError = Color.Black
 )
@@ -57,7 +79,7 @@ private val DarkColorScheme = darkColorScheme(
 @Composable
 fun FitnessTrackerTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    dynamicColor: Boolean = true,
+    dynamicColor: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val colorScheme = when {
@@ -73,7 +95,7 @@ fun FitnessTrackerTheme(
     if (!view.isInEditMode) {
         SideEffect {
             val window = (view.context as Activity).window
-            window.statusBarColor = colorScheme.primary.toArgb()
+            window.statusBarColor = if (darkTheme) FitTrackerColors.Secondary.toArgb() else Color.White.toArgb()
             WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = !darkTheme
         }
     }

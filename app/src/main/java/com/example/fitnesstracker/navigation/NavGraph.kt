@@ -7,6 +7,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import com.example.fitnesstracker.feature.auth.LoginScreen
 import com.example.fitnesstracker.feature.auth.RegisterScreen
+import com.example.fitnesstracker.feature.auth.WelcomeScreen
 import com.example.fitnesstracker.feature.dashboard.DashboardScreen
 import com.example.fitnesstracker.feature.goal.AddGoalScreen
 import com.example.fitnesstracker.feature.goal.GoalListScreen
@@ -17,6 +18,7 @@ import com.example.fitnesstracker.feature.workout.WorkoutHistoryScreen
  * Navigation routes for the app.
  */
 object Routes {
+    const val WELCOME = "welcome"
     const val LOGIN = "login"
     const val REGISTER = "register"
     const val DASHBOARD = "dashboard"
@@ -33,13 +35,25 @@ object Routes {
 fun FitnessNavGraph(
     modifier: Modifier = Modifier,
     navController: NavHostController,
-    startDestination: String = Routes.LOGIN
+    startDestination: String = Routes.WELCOME
 ) {
     NavHost(
         navController = navController,
         startDestination = startDestination,
         modifier = modifier
     ) {
+        // Welcome/Onboarding
+        composable(Routes.WELCOME) {
+            WelcomeScreen(
+                onGetStartedClick = {
+                    navController.navigate(Routes.REGISTER)
+                },
+                onLoginClick = {
+                    navController.navigate(Routes.LOGIN)
+                }
+            )
+        }
+
         // Authentication
         composable(Routes.LOGIN) {
             LoginScreen(

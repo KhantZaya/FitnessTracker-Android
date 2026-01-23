@@ -1,18 +1,27 @@
 package com.example.fitnesstracker.feature.auth
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.example.fitnesstracker.core.ui.components.FitnessButton
-import com.example.fitnesstracker.core.ui.components.FitnessTextField
+import com.example.fitnesstracker.core.ui.theme.FitTrackerColors
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -23,8 +32,8 @@ fun RegisterScreen(
     onRegisterSuccess: () -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    var passwordVisible by remember { mutableStateOf(false) }
 
-    // Navigate on success
     LaunchedEffect(uiState.isSuccess) {
         if (uiState.isSuccess) {
             onRegisterSuccess()
@@ -34,9 +43,10 @@ fun RegisterScreen(
 
     Scaffold(
         modifier = modifier,
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
-                title = { Text("Create Account") },
+                title = { },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
                         Icon(
@@ -44,7 +54,10 @@ fun RegisterScreen(
                             contentDescription = "Back"
                         )
                     }
-                }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = Color.Transparent
+                )
             )
         }
     ) { paddingValues ->
@@ -52,44 +65,141 @@ fun RegisterScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
-                .padding(horizontal = 24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
+                .padding(horizontal = 24.dp)
+                .verticalScroll(rememberScrollState())
         ) {
-            FitnessTextField(
+            Text(
+                text = "Create Account",
+                fontSize = 28.sp,
+                fontWeight = FontWeight.Bold,
+                color = FitTrackerColors.TextPrimary
+            )
+            
+            Spacer(modifier = Modifier.height(8.dp))
+            
+            Text(
+                text = "Start your fitness journey today",
+                fontSize = 16.sp,
+                color = FitTrackerColors.TextSecondary
+            )
+
+            Spacer(modifier = Modifier.height(32.dp))
+
+            // Name Field
+            Text(
+                text = "Full Name",
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Medium,
+                color = FitTrackerColors.TextPrimary
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            OutlinedTextField(
                 value = uiState.name,
                 onValueChange = viewModel::updateName,
-                label = "Full Name",
+                modifier = Modifier.fillMaxWidth(),
+                placeholder = { Text("Enter your name") },
+                leadingIcon = {
+                    Icon(Icons.Default.Person, null, tint = FitTrackerColors.TextSecondary)
+                },
+                shape = RoundedCornerShape(12.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = FitTrackerColors.Primary,
+                    unfocusedBorderColor = Color(0xFFE0E0E0)
+                ),
+                singleLine = true,
                 enabled = !uiState.isLoading
             )
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            FitnessTextField(
+            // Email Field
+            Text(
+                text = "Email",
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Medium,
+                color = FitTrackerColors.TextPrimary
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            OutlinedTextField(
                 value = uiState.registerEmail,
                 onValueChange = viewModel::updateRegisterEmail,
-                label = "Email",
-                keyboardType = KeyboardType.Email,
+                modifier = Modifier.fillMaxWidth(),
+                placeholder = { Text("Enter your email") },
+                leadingIcon = {
+                    Icon(Icons.Default.Email, null, tint = FitTrackerColors.TextSecondary)
+                },
+                shape = RoundedCornerShape(12.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = FitTrackerColors.Primary,
+                    unfocusedBorderColor = Color(0xFFE0E0E0)
+                ),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                singleLine = true,
                 enabled = !uiState.isLoading
             )
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            FitnessTextField(
+            // Password Field
+            Text(
+                text = "Password",
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Medium,
+                color = FitTrackerColors.TextPrimary
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            OutlinedTextField(
                 value = uiState.registerPassword,
                 onValueChange = viewModel::updateRegisterPassword,
-                label = "Password",
-                isPassword = true,
+                modifier = Modifier.fillMaxWidth(),
+                placeholder = { Text("Create a password") },
+                leadingIcon = {
+                    Icon(Icons.Default.Lock, null, tint = FitTrackerColors.TextSecondary)
+                },
+                trailingIcon = {
+                    IconButton(onClick = { passwordVisible = !passwordVisible }) {
+                        Icon(
+                            if (passwordVisible) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                            null,
+                            tint = FitTrackerColors.TextSecondary
+                        )
+                    }
+                },
+                shape = RoundedCornerShape(12.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = FitTrackerColors.Primary,
+                    unfocusedBorderColor = Color(0xFFE0E0E0)
+                ),
+                visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                singleLine = true,
                 enabled = !uiState.isLoading
             )
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            FitnessTextField(
+            // Weight Field
+            Text(
+                text = "Weight (kg)",
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Medium,
+                color = FitTrackerColors.TextPrimary
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            OutlinedTextField(
                 value = uiState.weightKg,
                 onValueChange = viewModel::updateWeight,
-                label = "Weight (kg)",
-                keyboardType = KeyboardType.Decimal,
+                modifier = Modifier.fillMaxWidth(),
+                placeholder = { Text("Enter your weight") },
+                leadingIcon = {
+                    Icon(Icons.Default.MonitorWeight, null, tint = FitTrackerColors.TextSecondary)
+                },
+                shape = RoundedCornerShape(12.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = FitTrackerColors.Primary,
+                    unfocusedBorderColor = Color(0xFFE0E0E0)
+                ),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                singleLine = true,
                 enabled = !uiState.isLoading
             )
 
@@ -98,18 +208,64 @@ fun RegisterScreen(
                 Spacer(modifier = Modifier.height(16.dp))
                 Text(
                     text = uiState.errorMessage!!,
-                    color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodySmall
+                    color = FitTrackerColors.Red,
+                    fontSize = 14.sp
                 )
             }
 
             Spacer(modifier = Modifier.height(32.dp))
 
-            FitnessButton(
-                text = "Register",
+            // Register Button
+            Button(
                 onClick = viewModel::register,
-                isLoading = uiState.isLoading
-            )
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(56.dp),
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = FitTrackerColors.Primary
+                ),
+                enabled = !uiState.isLoading
+            ) {
+                if (uiState.isLoading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(24.dp),
+                        color = Color.White,
+                        strokeWidth = 2.dp
+                    )
+                } else {
+                    Text(
+                        text = "Create Account",
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            // Login Link
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.Center
+            ) {
+                Text(
+                    text = "Already have an account? ",
+                    color = FitTrackerColors.TextSecondary
+                )
+                TextButton(
+                    onClick = onNavigateBack,
+                    contentPadding = PaddingValues(0.dp)
+                ) {
+                    Text(
+                        text = "Sign In",
+                        color = FitTrackerColors.Primary,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
+            
+            Spacer(modifier = Modifier.height(32.dp))
         }
     }
 }
