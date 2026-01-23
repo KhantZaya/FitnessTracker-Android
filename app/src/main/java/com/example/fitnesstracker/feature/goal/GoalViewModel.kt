@@ -149,7 +149,10 @@ class GoalViewModel @Inject constructor(
                         _addState.update { it.copy(isLoading = true, errorMessage = null) }
                     }
                     is Result.Success -> {
+                        // Now returns goal ID instead of Goal object
                         _addState.update { it.copy(isLoading = false, isSuccess = true) }
+                        // Refresh the goal list
+                        loadGoals()
                     }
                     is Result.Error -> {
                         _addState.update { it.copy(isLoading = false, errorMessage = result.message) }

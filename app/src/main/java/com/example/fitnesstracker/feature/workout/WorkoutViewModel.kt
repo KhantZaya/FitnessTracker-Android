@@ -36,7 +36,9 @@ data class AddWorkoutUiState(
     val selectedActivity: Activity? = null,
     val durationMinutes: String = "",
     val distanceKm: String = "",
-    val gpsData: String? = null
+    val latitude: Double? = null,
+    val longitude: Double? = null,
+    val workoutDate: String? = null
 )
 
 @HiltViewModel
@@ -106,8 +108,12 @@ class WorkoutViewModel @Inject constructor(
         _addState.update { it.copy(distanceKm = distance, errorMessage = null) }
     }
 
-    fun updateGpsData(gps: String?) {
-        _addState.update { it.copy(gpsData = gps) }
+    fun updateLocation(latitude: Double?, longitude: Double?) {
+        _addState.update { it.copy(latitude = latitude, longitude = longitude) }
+    }
+    
+    fun updateWorkoutDate(date: String?) {
+        _addState.update { it.copy(workoutDate = date) }
     }
 
     fun addWorkout() {
@@ -133,6 +139,10 @@ class WorkoutViewModel @Inject constructor(
             }
             dist
         } else null
+        
+        // Use current date/time if not provided
+        val workoutDate = state.workoutDate ?: java.time.LocalDateTime.now()
+            .format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"))
 
         viewModelScope.launch {
             workoutRepository.addWorkout(
@@ -140,14 +150,19 @@ class WorkoutViewModel @Inject constructor(
                 activityId = state.selectedActivity.id,
                 durationMinutes = duration,
                 distanceKm = distance,
-                gpsData = state.gpsData
+                latitude = state.latitude,
+                longitude = state.longitude,
+                workoutDate = workoutDate
             ).collect { result ->
                 when (result) {
                     is Result.Loading -> {
                         _addState.update { it.copy(isLoading = true, errorMessage = null) }
                     }
                     is Result.Success -> {
+                        // Now returns workout ID instead of Workout object
                         _addState.update { it.copy(isLoading = false, isSuccess = true) }
+                        // Refresh the workout list
+                        loadWorkouts()
                     }
                     is Result.Error -> {
                         _addState.update { it.copy(isLoading = false, errorMessage = result.message) }

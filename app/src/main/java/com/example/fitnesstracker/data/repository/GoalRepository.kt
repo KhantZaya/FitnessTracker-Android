@@ -26,13 +26,17 @@ class GoalRepository @Inject constructor(
         emit(Result.Loading)
         try {
             val response = api.getGoals(userId)
-            if (response.success && response.data != null) {
-                emit(Result.Success(response.data.map { it.toDomain() }))
-            } else {
-                emit(Result.Error(response.message ?: "Failed to fetch goals"))
-            }
+            // API returns a direct list of goals
+            emit(Result.Success(response.map { it.toDomain() }))
         } catch (e: Exception) {
-            emit(Result.Error(e.message ?: "Network error", e))
+            android.util.Log.e("GoalRepository", "Error fetching goals", e)
+            if (e is retrofit2.HttpException) {
+                val code = e.code()
+                val errorBody = e.response()?.errorBody()?.string()
+                emit(Result.Error("HTTP Error $code: $errorBody"))
+            } else {
+                emit(Result.Error(e.message ?: "Network error", e))
+            }
         }
     }
 
@@ -46,7 +50,7 @@ class GoalRepository @Inject constructor(
         targetValue: Double,
         startDate: LocalDate,
         endDate: LocalDate
-    ): Flow<Result<FitnessGoal>> = flow {
+    ): Flow<Result<Int>> = flow {
         emit(Result.Loading)
         try {
             val request = AddGoalRequest(
@@ -58,13 +62,20 @@ class GoalRepository @Inject constructor(
                 endDate = endDate.format(DateTimeFormatter.ISO_DATE)
             )
             val response = api.addGoal(request)
-            if (response.success && response.data != null) {
-                emit(Result.Success(response.data.toDomain()))
+            if (response.success && response.goalId != null) {
+                emit(Result.Success(response.goalId))
             } else {
-                emit(Result.Error(response.message ?: "Failed to add goal"))
+                emit(Result.Error("Failed to add goal"))
             }
         } catch (e: Exception) {
-            emit(Result.Error(e.message ?: "Network error", e))
+            android.util.Log.e("GoalRepository", "Error adding goal", e)
+            if (e is retrofit2.HttpException) {
+                val code = e.code()
+                val errorBody = e.response()?.errorBody()?.string()
+                emit(Result.Error("HTTP Error $code: $errorBody"))
+            } else {
+                emit(Result.Error(e.message ?: "Network error", e))
+            }
         }
     }
 }
