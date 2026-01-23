@@ -17,7 +17,7 @@ import javax.inject.Singleton
 object NetworkModule {
 
     // TODO: Replace with your actual backend URL
-    private const val BASE_URL = "fitnesstracker.test/"
+    private const val BASE_URL = "http://fitnesstracker.test/"
 
     @Provides
     @Singleton
@@ -32,6 +32,19 @@ object NetworkModule {
     fun provideOkHttpClient(loggingInterceptor: HttpLoggingInterceptor): OkHttpClient {
         return OkHttpClient.Builder()
             .addInterceptor(loggingInterceptor)
+            .addInterceptor { chain ->
+                val request = chain.request()
+                android.util.Log.d("NetworkDebug", "Request URL: ${request.url()}")
+                android.util.Log.d("NetworkDebug", "Request Headers: ${request.headers()}")
+                
+                val response = chain.proceed(request)
+                val responseBody = response.peekBody(Long.MAX_VALUE)
+                
+                android.util.Log.d("NetworkDebug", "Response Code: ${response.code()} for ${request.url()}")
+                android.util.Log.d("NetworkDebug", "Response Body: ${responseBody.string()}")
+                
+                response
+            }
             .connectTimeout(30, TimeUnit.SECONDS)
             .readTimeout(30, TimeUnit.SECONDS)
             .writeTimeout(30, TimeUnit.SECONDS)
