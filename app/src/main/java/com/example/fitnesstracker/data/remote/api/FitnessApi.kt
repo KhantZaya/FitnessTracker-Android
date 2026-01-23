@@ -15,21 +15,17 @@ interface FitnessApi {
     @POST("api/register.php")
     suspend fun register(@Body request: RegisterRequest): RegisterResponse
 
-    // Activities
-    @GET("activities")
-    suspend fun getActivities(): ApiListResponse<ActivityDto>
-
     // Workouts
-    @POST("workouts/add")
-    suspend fun addWorkout(@Body request: AddWorkoutRequest): ApiResponse<WorkoutDto>
+    @POST("api/workouts/add.php")
+    suspend fun addWorkout(@Body request: AddWorkoutRequest): WorkoutResponse
 
-    @GET("workouts/list")
-    suspend fun getWorkouts(@Query("user_id") userId: Int): ApiListResponse<WorkoutDto>
+    @GET("api/workouts/list.php")
+    suspend fun getWorkouts(@Query("user_id") userId: Int): List<WorkoutDto>
 
     // Goals
-    @POST("goals/add")
-    suspend fun addGoal(@Body request: AddGoalRequest): ApiResponse<FitnessGoalDto>
+    @POST("api/goals/add.php")
+    suspend fun addGoal(@Body request: AddGoalRequest): GoalResponse
 
-    @GET("goals/list")
-    suspend fun getGoals(@Query("user_id") userId: Int): ApiListResponse<FitnessGoalDto>
+    @GET("api/goals/list.php")
+    suspend fun getGoals(@Query("user_id") userId: Int): List<FitnessGoalDto>
 }

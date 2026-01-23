@@ -116,8 +116,17 @@ class AuthViewModel @Inject constructor(
                         _uiState.update { it.copy(isLoading = true, errorMessage = null) }
                     }
                     is Result.Success -> {
-                        sessionManager.setUser(result.data)
-                        _uiState.update { it.copy(isLoading = false, isSuccess = true) }
+                        // Registration successful - userId is returned
+                        // Show success message and prepare for login
+                        _uiState.update { 
+                            it.copy(
+                                isLoading = false, 
+                                isSuccess = true,
+                                // Auto-fill login fields with registration data
+                                email = state.registerEmail,
+                                password = state.registerPassword
+                            ) 
+                        }
                     }
                     is Result.Error -> {
                         _uiState.update { it.copy(isLoading = false, errorMessage = result.message) }
