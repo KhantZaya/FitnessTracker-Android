@@ -9,27 +9,27 @@ import retrofit2.http.*
 interface FitnessApi {
 
     // Authentication
-    @POST("login")
+    @POST("login.php")
     suspend fun login(@Body request: LoginRequest): AuthResponse
 
-    @POST("register")
+    @POST("register.php")
     suspend fun register(@Body request: RegisterRequest): AuthResponse
 
     // Activities
-    @GET("activities")
+    @GET("activities.php")
     suspend fun getActivities(): ApiListResponse<ActivityDto>
 
     // Workouts
-    @POST("workouts/add")
+    @POST("workouts/add.php")
     suspend fun addWorkout(@Body request: AddWorkoutRequest): ApiResponse<WorkoutDto>
 
-    @GET("workouts/list")
+    @GET("workouts/list.php")
     suspend fun getWorkouts(@Query("user_id") userId: Int): ApiListResponse<WorkoutDto>
 
     // Goals
-    @POST("goals/add")
+    @POST("goals/add.php")
     suspend fun addGoal(@Body request: AddGoalRequest): ApiResponse<FitnessGoalDto>
 
-    @GET("goals/list")
+    @GET("goals/list.php")
     suspend fun getGoals(@Query("user_id") userId: Int): ApiListResponse<FitnessGoalDto>
 }
