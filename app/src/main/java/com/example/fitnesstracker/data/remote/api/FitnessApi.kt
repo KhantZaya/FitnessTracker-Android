@@ -9,11 +9,11 @@ import retrofit2.http.*
 interface FitnessApi {
 
     // Authentication
-    @POST("login")
-    suspend fun login(@Body request: LoginRequest): AuthResponse
+    @POST("api/login.php")
+    suspend fun login(@Body request: LoginRequest): LoginResponse
 
-    @POST("register")
-    suspend fun register(@Body request: RegisterRequest): AuthResponse
+    @POST("api/register.php")
+    suspend fun register(@Body request: RegisterRequest): RegisterResponse
 
     // Activities
     @GET("activities")

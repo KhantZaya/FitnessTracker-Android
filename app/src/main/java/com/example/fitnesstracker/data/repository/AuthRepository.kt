@@ -25,12 +25,19 @@ class AuthRepository @Inject constructor(
         try {
             val response = api.login(LoginRequest(email, password))
             
-            // If we get a response with user and token, consider it successful
-            // even if the success flag might be false
-            if (response.user != null && response.token != null) {
-                emit(Result.Success(response.user.toDomain(response.token)))
+            // Check if login was successful and user data is returned
+            if (response.success && response.user != null) {
+                // Create user domain object with empty token since API doesn't return one
+                val user = User(
+                    id = response.user.id,
+                    name = response.user.name,
+                    email = response.user.email,
+                    weightKg = response.user.weightKg,
+                    token = "" // API doesn't return token
+                )
+                emit(Result.Success(user))
             } else {
-                emit(Result.Error(response.message ?: "Login failed"))
+                emit(Result.Error("Login failed"))
             }
         } catch (e: Exception) {
             // Log the exception for debugging
@@ -39,13 +46,8 @@ class AuthRepository @Inject constructor(
             // Check if it's a HTTP exception and handle accordingly
             if (e is retrofit2.HttpException) {
                 val code = e.code()
-                if (code == 401) {
-                    // For 401 responses, extract any message from the error body
-                    val errorBody = e.response()?.errorBody()?.string()
-                    emit(Result.Error("Authentication failed: $errorBody"))
-                } else {
-                    emit(Result.Error("HTTP Error $code: ${e.message()}"))
-                }
+                val errorBody = e.response()?.errorBody()?.string()
+                emit(Result.Error("HTTP Error $code: $errorBody"))
             } else {
                 emit(Result.Error(e.message ?: "Network error", e))
             }
@@ -54,23 +56,23 @@ class AuthRepository @Inject constructor(
 
     /**
      * Registers a new user.
+     * Note: After successful registration, user needs to login separately.
      */
     fun register(
         name: String,
         email: String,
         password: String,
         weightKg: Double
-    ): Flow<Result<User>> = flow {
+    ): Flow<Result<Int>> = flow { // Return user ID instead of User object
         emit(Result.Loading)
         try {
             val response = api.register(RegisterRequest(name, email, password, weightKg))
             
-            // If we get a response with user and token, consider it successful
-            // even if the success flag might be false
-            if (response.user != null && response.token != null) {
-                emit(Result.Success(response.user.toDomain(response.token)))
+            // Check if registration was successful
+            if (response.success && response.userId != null) {
+                emit(Result.Success(response.userId))
             } else {
-                emit(Result.Error(response.message ?: "Registration failed"))
+                emit(Result.Error("Registration failed"))
             }
         } catch (e: Exception) {
             // Log the exception for debugging
@@ -79,14 +81,8 @@ class AuthRepository @Inject constructor(
             // Check if it's a HTTP exception and handle accordingly
             if (e is retrofit2.HttpException) {
                 val code = e.code()
-                if (code == 401) {
-                    // For 401 responses, the user might have been created but auth failed
-                    // Try to extract any message from the error body
-                    val errorBody = e.response()?.errorBody()?.string()
-                    emit(Result.Error("Authentication error: $errorBody"))
-                } else {
-                    emit(Result.Error("HTTP Error $code: ${e.message()}"))
-                }
+                val errorBody = e.response()?.errorBody()?.string()
+                emit(Result.Error("HTTP Error $code: $errorBody"))
             } else {
                 emit(Result.Error(e.message ?: "Network error", e))
             }

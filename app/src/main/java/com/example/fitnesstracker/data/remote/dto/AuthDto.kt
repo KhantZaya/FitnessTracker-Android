@@ -22,13 +22,19 @@ data class RegisterRequest(
 )
 
 /**
- * Response from login/register endpoints.
+ * Response from register endpoint.
  */
-data class AuthResponse(
+data class RegisterResponse(
     @SerializedName("success") val success: Boolean,
-    @SerializedName("message") val message: String?,
-    @SerializedName("user") val user: UserDto?,
-    @SerializedName("token") val token: String?
+    @SerializedName("user_id") val userId: Int?
+)
+
+/**
+ * Response from login endpoint.
+ */
+data class LoginResponse(
+    @SerializedName("success") val success: Boolean,
+    @SerializedName("user") val user: UserDto?
 )
 
 /**
