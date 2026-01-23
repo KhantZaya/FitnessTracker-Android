@@ -24,13 +24,31 @@ class AuthRepository @Inject constructor(
         emit(Result.Loading)
         try {
             val response = api.login(LoginRequest(email, password))
-            if (response.success && response.user != null && response.token != null) {
+            
+            // If we get a response with user and token, consider it successful
+            // even if the success flag might be false
+            if (response.user != null && response.token != null) {
                 emit(Result.Success(response.user.toDomain(response.token)))
             } else {
                 emit(Result.Error(response.message ?: "Login failed"))
             }
         } catch (e: Exception) {
-            emit(Result.Error(e.message ?: "Network error", e))
+            // Log the exception for debugging
+            android.util.Log.e("AuthRepository", "Login error", e)
+            
+            // Check if it's a HTTP exception and handle accordingly
+            if (e is retrofit2.HttpException) {
+                val code = e.code()
+                if (code == 401) {
+                    // For 401 responses, extract any message from the error body
+                    val errorBody = e.response()?.errorBody()?.string()
+                    emit(Result.Error("Authentication failed: $errorBody"))
+                } else {
+                    emit(Result.Error("HTTP Error $code: ${e.message()}"))
+                }
+            } else {
+                emit(Result.Error(e.message ?: "Network error", e))
+            }
         }
     }
 
@@ -46,13 +64,32 @@ class AuthRepository @Inject constructor(
         emit(Result.Loading)
         try {
             val response = api.register(RegisterRequest(name, email, password, weightKg))
-            if (response.success && response.user != null && response.token != null) {
+            
+            // If we get a response with user and token, consider it successful
+            // even if the success flag might be false
+            if (response.user != null && response.token != null) {
                 emit(Result.Success(response.user.toDomain(response.token)))
             } else {
                 emit(Result.Error(response.message ?: "Registration failed"))
             }
         } catch (e: Exception) {
-            emit(Result.Error(e.message ?: "Network error", e))
+            // Log the exception for debugging
+            android.util.Log.e("AuthRepository", "Registration error", e)
+            
+            // Check if it's a HTTP exception and handle accordingly
+            if (e is retrofit2.HttpException) {
+                val code = e.code()
+                if (code == 401) {
+                    // For 401 responses, the user might have been created but auth failed
+                    // Try to extract any message from the error body
+                    val errorBody = e.response()?.errorBody()?.string()
+                    emit(Result.Error("Authentication error: $errorBody"))
+                } else {
+                    emit(Result.Error("HTTP Error $code: ${e.message()}"))
+                }
+            } else {
+                emit(Result.Error(e.message ?: "Network error", e))
+            }
         }
     }
 }
