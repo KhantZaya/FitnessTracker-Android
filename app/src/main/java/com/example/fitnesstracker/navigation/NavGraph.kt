@@ -12,7 +12,10 @@ import com.example.fitnesstracker.feature.dashboard.DashboardScreen
 import com.example.fitnesstracker.feature.goal.AddGoalScreen
 import com.example.fitnesstracker.feature.goal.GoalListScreen
 import com.example.fitnesstracker.feature.workout.AddWorkoutScreen
+import com.example.fitnesstracker.feature.workout.LiveTrackingScreen
 import com.example.fitnesstracker.feature.workout.WorkoutHistoryScreen
+import com.example.fitnesstracker.feature.workout.WorkoutModeSelectionScreen
+import com.example.fitnesstracker.domain.model.WorkoutMode
 
 /**
  * Navigation routes for the app.
@@ -23,7 +26,9 @@ object Routes {
     const val REGISTER = "register"
     const val DASHBOARD = "dashboard"
     const val WORKOUT_HISTORY = "workout_history"
+    const val WORKOUT_MODE_SELECTION = "workout_mode_selection"
     const val ADD_WORKOUT = "add_workout"
+    const val LIVE_TRACKING = "live_tracking"
     const val GOAL_LIST = "goal_list"
     const val ADD_GOAL = "add_goal"
 }
@@ -88,7 +93,7 @@ fun FitnessNavGraph(
                     navController.navigate(Routes.WORKOUT_HISTORY)
                 },
                 onNavigateToAddWorkout = {
-                    navController.navigate(Routes.ADD_WORKOUT)
+                    navController.navigate(Routes.WORKOUT_MODE_SELECTION)
                 },
                 onNavigateToGoals = {
                     navController.navigate(Routes.GOAL_LIST)
@@ -108,7 +113,26 @@ fun FitnessNavGraph(
                     navController.popBackStack()
                 },
                 onNavigateToAddWorkout = {
-                    navController.navigate(Routes.ADD_WORKOUT)
+                    navController.navigate(Routes.WORKOUT_MODE_SELECTION)
+                }
+            )
+        }
+
+        // Workout Mode Selection
+        composable(Routes.WORKOUT_MODE_SELECTION) {
+            WorkoutModeSelectionScreen(
+                onNavigateBack = {
+                    navController.popBackStack()
+                },
+                onModeSelected = { mode ->
+                    when (mode) {
+                        WorkoutMode.MANUAL -> {
+                            navController.navigate(Routes.ADD_WORKOUT)
+                        }
+                        WorkoutMode.LIVE_TRACKING -> {
+                            navController.navigate(Routes.LIVE_TRACKING)
+                        }
+                    }
                 }
             )
         }
@@ -120,6 +144,20 @@ fun FitnessNavGraph(
                 },
                 onWorkoutAdded = {
                     navController.popBackStack()
+                    navController.popBackStack() // Go back to dashboard
+                }
+            )
+        }
+
+        // Live Tracking
+        composable(Routes.LIVE_TRACKING) {
+            LiveTrackingScreen(
+                onNavigateBack = {
+                    navController.popBackStack()
+                },
+                onWorkoutSaved = {
+                    navController.popBackStack()
+                    navController.popBackStack() // Go back to dashboard
                 }
             )
         }
