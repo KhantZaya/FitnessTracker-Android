@@ -52,6 +52,13 @@ class LiveTrackingViewModel @Inject constructor(
     private var totalDistance = 0.0
     private val routePoints = mutableListOf<LocationPoint>()
 
+    fun onPermissionGranted() {
+        // Permission granted, update GPS signal quality
+        _uiState.update { it.copy(
+            gpsSignalQuality = GpsSignalQuality.FAIR
+        ) }
+    }
+
     fun startTracking() {
         if (!checkLocationPermission()) {
             _uiState.update { it.copy(

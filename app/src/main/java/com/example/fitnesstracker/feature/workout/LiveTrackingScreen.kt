@@ -1,5 +1,8 @@
 package com.example.fitnesstracker.feature.workout
 
+import android.Manifest
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -42,6 +45,33 @@ fun LiveTrackingScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var showStopDialog by remember { mutableStateOf(false) }
     var elapsedTime by remember { mutableStateOf(0L) }
+    var showPermissionDeniedDialog by remember { mutableStateOf(false) }
+    
+    // Permission launcher
+    val permissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestMultiplePermissions()
+    ) { permissions ->
+        val fineLocationGranted = permissions[Manifest.permission.ACCESS_FINE_LOCATION] ?: false
+        val coarseLocationGranted = permissions[Manifest.permission.ACCESS_COARSE_LOCATION] ?: false
+        
+        if (fineLocationGranted || coarseLocationGranted) {
+            // Permission granted, initialize location tracking
+            viewModel.onPermissionGranted()
+        } else {
+            // Permission denied
+            showPermissionDeniedDialog = true
+        }
+    }
+    
+    // Request permissions on first composition
+    LaunchedEffect(Unit) {
+        permissionLauncher.launch(
+            arrayOf(
+                Manifest.permission.ACCESS_FINE_LOCATION,
+                Manifest.permission.ACCESS_COARSE_LOCATION
+            )
+        )
+    }
     
     // Timer effect for elapsed time
     LaunchedEffect(uiState.trackingState) {
@@ -291,6 +321,42 @@ fun LiveTrackingScreen(
             dismissButton = {
                 TextButton(onClick = { showStopDialog = false }) {
                     Text("Continue")
+                }
+            }
+        )
+    }
+
+    // Permission Denied Dialog
+    if (showPermissionDeniedDialog) {
+        AlertDialog(
+            onDismissRequest = { 
+                showPermissionDeniedDialog = false
+                onNavigateBack()
+            },
+            icon = {
+                Icon(
+                    Icons.Default.LocationOff,
+                    contentDescription = null,
+                    tint = FitTrackerColors.Red,
+                    modifier = Modifier.size(48.dp)
+                )
+            },
+            title = { Text("Location Permission Required") },
+            text = { 
+                Text(
+                    "Live tracking requires location permission to track your workout route. " +
+                    "Please grant location permission in your device settings to use this feature.",
+                    textAlign = TextAlign.Center
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showPermissionDeniedDialog = false
+                        onNavigateBack()
+                    }
+                ) {
+                    Text("Go Back")
                 }
             }
         )
