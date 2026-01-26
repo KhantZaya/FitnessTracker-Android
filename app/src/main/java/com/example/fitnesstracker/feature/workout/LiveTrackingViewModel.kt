@@ -7,7 +7,7 @@ import android.location.Location
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.fitnesstracker.data.local.SessionManager
+import com.example.fitnesstracker.core.session.SessionManager
 import com.example.fitnesstracker.data.repository.WorkoutRepository
 import com.example.fitnesstracker.domain.model.*
 import com.google.android.gms.location.*
