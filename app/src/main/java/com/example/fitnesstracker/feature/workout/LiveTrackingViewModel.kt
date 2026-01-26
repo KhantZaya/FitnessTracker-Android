@@ -8,6 +8,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.fitnesstracker.core.session.SessionManager
+import com.example.fitnesstracker.core.util.Result
 import com.example.fitnesstracker.data.repository.WorkoutRepository
 import com.example.fitnesstracker.domain.model.*
 import com.google.android.gms.location.*
@@ -140,7 +141,7 @@ class LiveTrackingViewModel @Inject constructor(
                 fusedLocationClient.requestLocationUpdates(
                     locationRequest,
                     locationCallback,
-                    viewModelScope.coroutineContext.minusKey(kotlinx.coroutines.Job)
+                    mainLooper
                 )
             } catch (e: SecurityException) {
                 _uiState.update { it.copy(
@@ -149,6 +150,9 @@ class LiveTrackingViewModel @Inject constructor(
             }
         }
     }
+
+    private val mainLooper: android.os.Looper
+        get() = android.os.Looper.getMainLooper()
 
     private fun stopLocationUpdates() {
         fusedLocationClient.removeLocationUpdates(locationCallback)
