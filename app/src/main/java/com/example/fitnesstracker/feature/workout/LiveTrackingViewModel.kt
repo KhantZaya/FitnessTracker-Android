@@ -24,14 +24,12 @@ import kotlin.math.*
 class LiveTrackingViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     private val workoutRepository: WorkoutRepository,
-    private val sessionManager: SessionManager
+    private val sessionManager: SessionManager,
+    private val fusedLocationClient: FusedLocationProviderClient
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(LiveTrackingUiState())
     val uiState: StateFlow<LiveTrackingUiState> = _uiState.asStateFlow()
-
-    private val fusedLocationClient: FusedLocationProviderClient = 
-        LocationServices.getFusedLocationProviderClient(context)
     
     private val locationRequest = LocationRequest.Builder(
         Priority.PRIORITY_HIGH_ACCURACY,
