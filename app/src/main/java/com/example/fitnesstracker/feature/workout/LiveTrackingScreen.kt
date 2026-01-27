@@ -131,10 +131,11 @@ fun LiveTrackingScreen(
                         googleMap.clear()
                         
                         // Center on current location if available and not tracking yet
-                        if (uiState.trackingState == TrackingState.IDLE && uiState.currentLocation != null) {
+                        val currentLocation = uiState.currentLocation
+                        if (uiState.trackingState == TrackingState.IDLE && currentLocation != null) {
                             val currentLatLng = LatLng(
-                                uiState.currentLocation.latitude,
-                                uiState.currentLocation.longitude
+                                currentLocation.latitude,
+                                currentLocation.longitude
                             )
                             googleMap.moveCamera(
                                 CameraUpdateFactory.newLatLngZoom(currentLatLng, 16f)
