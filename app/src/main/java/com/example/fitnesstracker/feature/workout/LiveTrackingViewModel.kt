@@ -53,10 +53,40 @@ class LiveTrackingViewModel @Inject constructor(
     private val routePoints = mutableListOf<LocationPoint>()
 
     fun onPermissionGranted() {
-        // Permission granted, update GPS signal quality
+        // Permission granted, get current location and center map
         _uiState.update { it.copy(
             gpsSignalQuality = GpsSignalQuality.FAIR
         ) }
+        getCurrentLocation()
+    }
+
+    private fun getCurrentLocation() {
+        if (!checkLocationPermission()) return
+
+        try {
+            fusedLocationClient.lastLocation.addOnSuccessListener { location ->
+                location?.let {
+                    val currentPoint = LocationPoint(
+                        latitude = it.latitude,
+                        longitude = it.longitude,
+                        altitude = it.altitude,
+                        accuracy = it.accuracy,
+                        speed = it.speed,
+                        timestamp = LocalDateTime.now()
+                    )
+                    _uiState.update { state ->
+                        state.copy(
+                            currentLocation = currentPoint,
+                            routePoints = listOf(currentPoint)
+                        )
+                    }
+                }
+            }
+        } catch (e: SecurityException) {
+            _uiState.update { it.copy(
+                errorMessage = "Unable to get current location"
+            ) }
+        }
     }
 
     fun startTracking() {
@@ -250,6 +280,7 @@ data class LiveTrackingUiState(
     val startTime: Long = 0L,
     val pauseStartTime: Long = 0L,
     val totalPausedDuration: Long = 0L,
+    val currentLocation: LocationPoint? = null,
     val routePoints: List<LocationPoint> = emptyList(),
     val totalDistance: Double = 0.0,
     val currentPace: Float = 0f,

@@ -29,7 +29,9 @@ import com.example.fitnesstracker.domain.model.GpsSignalQuality
 import com.example.fitnesstracker.domain.model.TrackingState
 import com.google.android.gms.maps.CameraUpdateFactory
 import com.google.android.gms.maps.MapView
+import com.google.android.gms.maps.model.BitmapDescriptorFactory
 import com.google.android.gms.maps.model.LatLng
+import com.google.android.gms.maps.model.MarkerOptions
 import com.google.android.gms.maps.model.PolylineOptions
 import kotlinx.coroutines.delay
 import java.util.Locale
@@ -126,7 +128,27 @@ fun LiveTrackingScreen(
                 modifier = Modifier.fillMaxSize(),
                 update = { mapView ->
                     mapView.getMapAsync { googleMap ->
-                        // Update map with route
+                        googleMap.clear()
+                        
+                        // Center on current location if available and not tracking yet
+                        if (uiState.trackingState == TrackingState.IDLE && uiState.currentLocation != null) {
+                            val currentLatLng = LatLng(
+                                uiState.currentLocation.latitude,
+                                uiState.currentLocation.longitude
+                            )
+                            googleMap.moveCamera(
+                                CameraUpdateFactory.newLatLngZoom(currentLatLng, 16f)
+                            )
+                            // Add current location marker
+                            googleMap.addMarker(
+                                MarkerOptions()
+                                    .position(currentLatLng)
+                                    .title("Current Location")
+                                    .icon(BitmapDescriptorFactory.defaultMarker(BitmapDescriptorFactory.HUE_BLUE))
+                            )
+                        }
+                        
+                        // Update map with route during/after tracking
                         if (uiState.routePoints.isNotEmpty()) {
                             val polylineOptions = PolylineOptions()
                                 .color(FitTrackerColors.Primary.hashCode())
@@ -136,17 +158,38 @@ fun LiveTrackingScreen(
                                 polylineOptions.add(LatLng(point.latitude, point.longitude))
                             }
                             
-                            googleMap.clear()
                             googleMap.addPolyline(polylineOptions)
                             
-                            // Move camera to last position
-                            val lastPoint = uiState.routePoints.last()
-                            googleMap.moveCamera(
-                                CameraUpdateFactory.newLatLngZoom(
-                                    LatLng(lastPoint.latitude, lastPoint.longitude),
-                                    16f
-                                )
+                            // Add start point marker (green)
+                            val startPoint = uiState.routePoints.first()
+                            googleMap.addMarker(
+                                MarkerOptions()
+                                    .position(LatLng(startPoint.latitude, startPoint.longitude))
+                                    .title("Start Point")
+                                    .icon(BitmapDescriptorFactory.defaultMarker(BitmapDescriptorFactory.HUE_GREEN))
                             )
+                            
+                            // Add end point marker (red) if tracking stopped
+                            if (uiState.trackingState == TrackingState.STOPPED && uiState.routePoints.size > 1) {
+                                val endPoint = uiState.routePoints.last()
+                                googleMap.addMarker(
+                                    MarkerOptions()
+                                        .position(LatLng(endPoint.latitude, endPoint.longitude))
+                                        .title("End Point")
+                                        .icon(BitmapDescriptorFactory.defaultMarker(BitmapDescriptorFactory.HUE_RED))
+                                )
+                            }
+                            
+                            // Move camera to last position during tracking
+                            val lastPoint = uiState.routePoints.last()
+                            if (uiState.trackingState == TrackingState.TRACKING) {
+                                googleMap.moveCamera(
+                                    CameraUpdateFactory.newLatLngZoom(
+                                        LatLng(lastPoint.latitude, lastPoint.longitude),
+                                        16f
+                                    )
+                                )
+                            }
                         }
                     }
                 }
