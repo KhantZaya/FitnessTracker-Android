@@ -194,7 +194,7 @@ class LiveTrackingViewModel @Inject constructor(
         } else 0f
 
         // Calculate calories (rough estimate)
-        val weightKg = 70.0 // Default weight, should get from user profile
+        val weightKg = sessionManager.currentUser.value?.weightKg ?: 70.0
         val calories = calculateCalories(totalDistance, weightKg)
 
         // Determine GPS signal quality
