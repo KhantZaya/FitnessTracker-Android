@@ -64,6 +64,7 @@ class LiveTrackingViewModel @Inject constructor(
         if (!checkLocationPermission()) return
 
         try {
+            // First try to get last known location
             fusedLocationClient.lastLocation.addOnSuccessListener { location ->
                 location?.let {
                     val currentPoint = LocationPoint(
@@ -76,12 +77,46 @@ class LiveTrackingViewModel @Inject constructor(
                     )
                     _uiState.update { state ->
                         state.copy(
-                            currentLocation = currentPoint,
-                            routePoints = listOf(currentPoint)
+                            currentLocation = currentPoint
                         )
                     }
                 }
             }
+            
+            // Also request a fresh location update for better accuracy
+            val freshLocationRequest = LocationRequest.Builder(
+                Priority.PRIORITY_HIGH_ACCURACY,
+                0L
+            ).apply {
+                setMaxUpdates(1)
+            }.build()
+            
+            val freshLocationCallback = object : LocationCallback() {
+                override fun onLocationResult(locationResult: LocationResult) {
+                    locationResult.lastLocation?.let { location ->
+                        val currentPoint = LocationPoint(
+                            latitude = location.latitude,
+                            longitude = location.longitude,
+                            altitude = location.altitude,
+                            accuracy = location.accuracy,
+                            speed = location.speed,
+                            timestamp = LocalDateTime.now()
+                        )
+                        _uiState.update { state ->
+                            state.copy(
+                                currentLocation = currentPoint
+                            )
+                        }
+                    }
+                    fusedLocationClient.removeLocationUpdates(this)
+                }
+            }
+            
+            fusedLocationClient.requestLocationUpdates(
+                freshLocationRequest,
+                freshLocationCallback,
+                mainLooper
+            )
         } catch (e: SecurityException) {
             _uiState.update { it.copy(
                 errorMessage = "Unable to get current location"

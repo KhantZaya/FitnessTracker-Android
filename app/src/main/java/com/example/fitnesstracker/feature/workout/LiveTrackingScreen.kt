@@ -130,8 +130,9 @@ fun LiveTrackingScreen(
                     mapView.getMapAsync { googleMap ->
                         googleMap.clear()
                         
-                        // Center on current location if available and not tracking yet
                         val currentLocation = uiState.currentLocation
+                        
+                        // Show current location when IDLE (before tracking starts)
                         if (uiState.trackingState == TrackingState.IDLE && currentLocation != null) {
                             val currentLatLng = LatLng(
                                 currentLocation.latitude,
@@ -140,7 +141,6 @@ fun LiveTrackingScreen(
                             googleMap.moveCamera(
                                 CameraUpdateFactory.newLatLngZoom(currentLatLng, 16f)
                             )
-                            // Add current location marker
                             googleMap.addMarker(
                                 MarkerOptions()
                                     .position(currentLatLng)
@@ -149,17 +149,20 @@ fun LiveTrackingScreen(
                             )
                         }
                         
-                        // Update map with route during/after tracking
-                        if (uiState.routePoints.isNotEmpty()) {
-                            val polylineOptions = PolylineOptions()
-                                .color(FitTrackerColors.Primary.hashCode())
-                                .width(10f)
-                            
-                            uiState.routePoints.forEach { point ->
-                                polylineOptions.add(LatLng(point.latitude, point.longitude))
+                        // Show route when tracking has started
+                        if (uiState.trackingState != TrackingState.IDLE && uiState.routePoints.isNotEmpty()) {
+                            // Draw polyline for the route
+                            if (uiState.routePoints.size > 1) {
+                                val polylineOptions = PolylineOptions()
+                                    .color(FitTrackerColors.Primary.hashCode())
+                                    .width(10f)
+                                
+                                uiState.routePoints.forEach { point ->
+                                    polylineOptions.add(LatLng(point.latitude, point.longitude))
+                                }
+                                
+                                googleMap.addPolyline(polylineOptions)
                             }
-                            
-                            googleMap.addPolyline(polylineOptions)
                             
                             // Add start point marker (green)
                             val startPoint = uiState.routePoints.first()
@@ -181,15 +184,24 @@ fun LiveTrackingScreen(
                                 )
                             }
                             
-                            // Move camera to last position during tracking
+                            // Move camera to follow during tracking
                             val lastPoint = uiState.routePoints.last()
                             if (uiState.trackingState == TrackingState.TRACKING) {
-                                googleMap.moveCamera(
+                                googleMap.animateCamera(
                                     CameraUpdateFactory.newLatLngZoom(
                                         LatLng(lastPoint.latitude, lastPoint.longitude),
                                         16f
                                     )
                                 )
+                            } else if (uiState.trackingState == TrackingState.STOPPED) {
+                                // Fit bounds to show entire route when stopped
+                                val builder = com.google.android.gms.maps.model.LatLngBounds.Builder()
+                                uiState.routePoints.forEach { point ->
+                                    builder.include(LatLng(point.latitude, point.longitude))
+                                }
+                                val bounds = builder.build()
+                                val padding = 100 // padding in pixels
+                                googleMap.moveCamera(CameraUpdateFactory.newLatLngBounds(bounds, padding))
                             }
                         }
                     }
