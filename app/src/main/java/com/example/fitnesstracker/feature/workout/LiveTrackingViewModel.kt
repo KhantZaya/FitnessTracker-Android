@@ -7,6 +7,8 @@ import android.location.Location
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.fitnesstracker.core.analytics.FirebaseAnalyticsHelper
+import com.example.fitnesstracker.core.analytics.WorkoutMode
 import com.example.fitnesstracker.core.session.SessionManager
 import com.example.fitnesstracker.core.util.Result
 import com.example.fitnesstracker.data.repository.WorkoutRepository
@@ -26,7 +28,8 @@ class LiveTrackingViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     private val workoutRepository: WorkoutRepository,
     private val sessionManager: SessionManager,
-    private val fusedLocationClient: FusedLocationProviderClient
+    private val fusedLocationClient: FusedLocationProviderClient,
+    private val analyticsHelper: FirebaseAnalyticsHelper
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(LiveTrackingUiState())
@@ -132,6 +135,9 @@ class LiveTrackingViewModel @Inject constructor(
             return
         }
 
+        analyticsHelper.logLiveTrackingStarted()
+        analyticsHelper.logWorkoutStarted("Running", WorkoutMode.LIVE_TRACKING)
+
         _uiState.update { it.copy(
             trackingState = TrackingState.TRACKING,
             sessionId = UUID.randomUUID().toString(),
@@ -149,6 +155,11 @@ class LiveTrackingViewModel @Inject constructor(
     }
 
     fun pauseTracking() {
+        val state = _uiState.value
+        val durationMinutes = ((System.currentTimeMillis() - state.startTime - state.totalPausedDuration) / 1000 / 60).toInt()
+        
+        analyticsHelper.logLiveTrackingPaused(durationMinutes, state.totalDistance)
+        
         _uiState.update { it.copy(
             trackingState = TrackingState.PAUSED,
             pauseStartTime = System.currentTimeMillis()
@@ -157,6 +168,8 @@ class LiveTrackingViewModel @Inject constructor(
     }
 
     fun resumeTracking() {
+        analyticsHelper.logLiveTrackingResumed()
+        
         val pauseDuration = System.currentTimeMillis() - _uiState.value.pauseStartTime
         _uiState.update { it.copy(
             trackingState = TrackingState.TRACKING,
@@ -166,6 +179,15 @@ class LiveTrackingViewModel @Inject constructor(
     }
 
     fun stopTracking() {
+        val state = _uiState.value
+        val durationMinutes = ((System.currentTimeMillis() - state.startTime - state.totalPausedDuration) / 1000 / 60).toInt()
+        
+        analyticsHelper.logLiveTrackingStopped(
+            durationMinutes = durationMinutes,
+            distanceKm = state.totalDistance,
+            caloriesBurned = state.caloriesBurned
+        )
+        
         _uiState.update { it.copy(
             trackingState = TrackingState.STOPPED
         ) }
@@ -191,6 +213,15 @@ class LiveTrackingViewModel @Inject constructor(
             ).collect { result ->
                 when (result) {
                     is Result.Success -> {
+                        analyticsHelper.logWorkoutCompleted(
+                            activityName = "Running",
+                            mode = WorkoutMode.LIVE_TRACKING,
+                            durationMinutes = duration,
+                            distanceKm = state.totalDistance,
+                            caloriesBurned = state.caloriesBurned
+                        )
+                        analyticsHelper.logWorkoutSaved("Running", WorkoutMode.LIVE_TRACKING)
+                        
                         _uiState.update { it.copy(
                             isSaved = true,
                             successMessage = "Workout saved successfully!"
