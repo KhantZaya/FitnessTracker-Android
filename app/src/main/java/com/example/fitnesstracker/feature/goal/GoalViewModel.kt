@@ -153,11 +153,10 @@ class GoalViewModel @Inject constructor(
                     is Result.Success -> {
                         // Log goal creation to analytics
                         val goalTypeStr = when (state.selectedGoalType) {
-                            GoalType.DAILY_STEPS -> "daily_steps"
-                            GoalType.WEEKLY_WORKOUTS -> "weekly_workouts"
-                            GoalType.MONTHLY_DISTANCE -> "monthly_distance"
-                            GoalType.WEIGHT_LOSS -> "weight_loss"
-                            else -> "unknown"
+                            GoalType.DISTANCE -> "distance"
+                            GoalType.DURATION -> "duration"
+                            GoalType.WORKOUT_COUNT -> "workout_count"
+                            null -> "unknown"
                         }
                         analyticsHelper.logGoalCreated(goalTypeStr, target)
                         
