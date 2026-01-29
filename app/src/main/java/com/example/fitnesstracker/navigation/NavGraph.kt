@@ -2,9 +2,11 @@ package com.example.fitnesstracker.navigation
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import com.example.fitnesstracker.core.analytics.FirebaseAnalyticsHelper
 import com.example.fitnesstracker.feature.auth.LoginScreen
 import com.example.fitnesstracker.feature.auth.RegisterScreen
 import com.example.fitnesstracker.feature.auth.WelcomeScreen
@@ -120,7 +122,11 @@ fun FitnessNavGraph(
 
         // Workout Mode Selection
         composable(Routes.WORKOUT_MODE_SELECTION) {
+            val context = LocalContext.current
+            val analyticsHelper = FirebaseAnalyticsHelper(context)
+            
             WorkoutModeSelectionScreen(
+                analyticsHelper = analyticsHelper,
                 onNavigateBack = {
                     navController.popBackStack()
                 },

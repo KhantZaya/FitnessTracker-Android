@@ -2,6 +2,8 @@ package com.example.fitnesstracker.feature.workout
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.fitnesstracker.core.analytics.FirebaseAnalyticsHelper
+import com.example.fitnesstracker.core.analytics.WorkoutMode
 import com.example.fitnesstracker.core.session.SessionManager
 import com.example.fitnesstracker.core.util.Result
 import com.example.fitnesstracker.data.repository.ActivityRepository
@@ -45,7 +47,8 @@ data class AddWorkoutUiState(
 class WorkoutViewModel @Inject constructor(
     private val workoutRepository: WorkoutRepository,
     private val activityRepository: ActivityRepository,
-    private val sessionManager: SessionManager
+    private val sessionManager: SessionManager,
+    private val analyticsHelper: FirebaseAnalyticsHelper
 ) : ViewModel() {
 
     private val _listState = MutableStateFlow(WorkoutListUiState())
@@ -98,6 +101,7 @@ class WorkoutViewModel @Inject constructor(
 
     fun selectActivity(activity: Activity) {
         _addState.update { it.copy(selectedActivity = activity, errorMessage = null) }
+        analyticsHelper.logActivitySelected(activity.name, activity.id)
     }
 
     fun updateDuration(duration: String) {
@@ -159,6 +163,18 @@ class WorkoutViewModel @Inject constructor(
                         _addState.update { it.copy(isLoading = true, errorMessage = null) }
                     }
                     is Result.Success -> {
+                        // Log workout completion to analytics
+                        analyticsHelper.logWorkoutCompleted(
+                            activityName = state.selectedActivity.name,
+                            mode = WorkoutMode.MANUAL,
+                            durationMinutes = duration,
+                            distanceKm = distance,
+                            caloriesBurned = 0.0 // Calculated by backend
+                        )
+                        analyticsHelper.logWorkoutSaved(
+                            activityName = state.selectedActivity.name,
+                            mode = WorkoutMode.MANUAL
+                        )
                         // Now returns workout ID instead of Workout object
                         _addState.update { it.copy(isLoading = false, isSuccess = true) }
                         // Refresh the workout list

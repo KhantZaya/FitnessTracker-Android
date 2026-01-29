@@ -7,6 +7,8 @@ import android.location.Location
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.fitnesstracker.core.analytics.FirebaseAnalyticsHelper
+import com.example.fitnesstracker.core.analytics.WorkoutMode
 import com.example.fitnesstracker.core.session.SessionManager
 import com.example.fitnesstracker.core.util.Result
 import com.example.fitnesstracker.data.repository.WorkoutRepository
@@ -26,7 +28,8 @@ class LiveTrackingViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     private val workoutRepository: WorkoutRepository,
     private val sessionManager: SessionManager,
-    private val fusedLocationClient: FusedLocationProviderClient
+    private val fusedLocationClient: FusedLocationProviderClient,
+    private val analyticsHelper: FirebaseAnalyticsHelper
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(LiveTrackingUiState())
@@ -53,10 +56,75 @@ class LiveTrackingViewModel @Inject constructor(
     private val routePoints = mutableListOf<LocationPoint>()
 
     fun onPermissionGranted() {
-        // Permission granted, update GPS signal quality
+        // Permission granted, get current location and center map
         _uiState.update { it.copy(
             gpsSignalQuality = GpsSignalQuality.FAIR
         ) }
+        getCurrentLocation()
+    }
+
+    private fun getCurrentLocation() {
+        if (!checkLocationPermission()) return
+
+        try {
+            // First try to get last known location
+            fusedLocationClient.lastLocation.addOnSuccessListener { location ->
+                location?.let {
+                    val currentPoint = LocationPoint(
+                        latitude = it.latitude,
+                        longitude = it.longitude,
+                        altitude = it.altitude,
+                        accuracy = it.accuracy,
+                        speed = it.speed,
+                        timestamp = LocalDateTime.now()
+                    )
+                    _uiState.update { state ->
+                        state.copy(
+                            currentLocation = currentPoint
+                        )
+                    }
+                }
+            }
+            
+            // Also request a fresh location update for better accuracy
+            val freshLocationRequest = LocationRequest.Builder(
+                Priority.PRIORITY_HIGH_ACCURACY,
+                0L
+            ).apply {
+                setMaxUpdates(1)
+            }.build()
+            
+            val freshLocationCallback = object : LocationCallback() {
+                override fun onLocationResult(locationResult: LocationResult) {
+                    locationResult.lastLocation?.let { location ->
+                        val currentPoint = LocationPoint(
+                            latitude = location.latitude,
+                            longitude = location.longitude,
+                            altitude = location.altitude,
+                            accuracy = location.accuracy,
+                            speed = location.speed,
+                            timestamp = LocalDateTime.now()
+                        )
+                        _uiState.update { state ->
+                            state.copy(
+                                currentLocation = currentPoint
+                            )
+                        }
+                    }
+                    fusedLocationClient.removeLocationUpdates(this)
+                }
+            }
+            
+            fusedLocationClient.requestLocationUpdates(
+                freshLocationRequest,
+                freshLocationCallback,
+                mainLooper
+            )
+        } catch (e: SecurityException) {
+            _uiState.update { it.copy(
+                errorMessage = "Unable to get current location"
+            ) }
+        }
     }
 
     fun startTracking() {
@@ -66,6 +134,9 @@ class LiveTrackingViewModel @Inject constructor(
             ) }
             return
         }
+
+        analyticsHelper.logLiveTrackingStarted()
+        analyticsHelper.logWorkoutStarted("Running", WorkoutMode.LIVE_TRACKING)
 
         _uiState.update { it.copy(
             trackingState = TrackingState.TRACKING,
@@ -84,6 +155,11 @@ class LiveTrackingViewModel @Inject constructor(
     }
 
     fun pauseTracking() {
+        val state = _uiState.value
+        val durationMinutes = ((System.currentTimeMillis() - state.startTime - state.totalPausedDuration) / 1000 / 60).toInt()
+        
+        analyticsHelper.logLiveTrackingPaused(durationMinutes, state.totalDistance)
+        
         _uiState.update { it.copy(
             trackingState = TrackingState.PAUSED,
             pauseStartTime = System.currentTimeMillis()
@@ -92,6 +168,8 @@ class LiveTrackingViewModel @Inject constructor(
     }
 
     fun resumeTracking() {
+        analyticsHelper.logLiveTrackingResumed()
+        
         val pauseDuration = System.currentTimeMillis() - _uiState.value.pauseStartTime
         _uiState.update { it.copy(
             trackingState = TrackingState.TRACKING,
@@ -101,6 +179,15 @@ class LiveTrackingViewModel @Inject constructor(
     }
 
     fun stopTracking() {
+        val state = _uiState.value
+        val durationMinutes = ((System.currentTimeMillis() - state.startTime - state.totalPausedDuration) / 1000 / 60).toInt()
+        
+        analyticsHelper.logLiveTrackingStopped(
+            durationMinutes = durationMinutes,
+            distanceKm = state.totalDistance,
+            caloriesBurned = state.caloriesBurned
+        )
+        
         _uiState.update { it.copy(
             trackingState = TrackingState.STOPPED
         ) }
@@ -126,6 +213,15 @@ class LiveTrackingViewModel @Inject constructor(
             ).collect { result ->
                 when (result) {
                     is Result.Success -> {
+                        analyticsHelper.logWorkoutCompleted(
+                            activityName = "Running",
+                            mode = WorkoutMode.LIVE_TRACKING,
+                            durationMinutes = duration,
+                            distanceKm = state.totalDistance,
+                            caloriesBurned = state.caloriesBurned
+                        )
+                        analyticsHelper.logWorkoutSaved("Running", WorkoutMode.LIVE_TRACKING)
+                        
                         _uiState.update { it.copy(
                             isSaved = true,
                             successMessage = "Workout saved successfully!"
@@ -250,6 +346,7 @@ data class LiveTrackingUiState(
     val startTime: Long = 0L,
     val pauseStartTime: Long = 0L,
     val totalPausedDuration: Long = 0L,
+    val currentLocation: LocationPoint? = null,
     val routePoints: List<LocationPoint> = emptyList(),
     val totalDistance: Double = 0.0,
     val currentPace: Float = 0f,

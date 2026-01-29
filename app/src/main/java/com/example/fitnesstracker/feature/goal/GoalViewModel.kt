@@ -2,6 +2,7 @@ package com.example.fitnesstracker.feature.goal
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.fitnesstracker.core.analytics.FirebaseAnalyticsHelper
 import com.example.fitnesstracker.core.session.SessionManager
 import com.example.fitnesstracker.core.util.Result
 import com.example.fitnesstracker.data.repository.ActivityRepository
@@ -46,7 +47,8 @@ data class AddGoalUiState(
 class GoalViewModel @Inject constructor(
     private val goalRepository: GoalRepository,
     private val activityRepository: ActivityRepository,
-    private val sessionManager: SessionManager
+    private val sessionManager: SessionManager,
+    private val analyticsHelper: FirebaseAnalyticsHelper
 ) : ViewModel() {
 
     private val _listState = MutableStateFlow(GoalListUiState())
@@ -149,6 +151,15 @@ class GoalViewModel @Inject constructor(
                         _addState.update { it.copy(isLoading = true, errorMessage = null) }
                     }
                     is Result.Success -> {
+                        // Log goal creation to analytics
+                        val goalTypeStr = when (state.selectedGoalType) {
+                            GoalType.DISTANCE -> "distance"
+                            GoalType.DURATION -> "duration"
+                            GoalType.WORKOUT_COUNT -> "workout_count"
+                            null -> "unknown"
+                        }
+                        analyticsHelper.logGoalCreated(goalTypeStr, target)
+                        
                         // Now returns goal ID instead of Goal object
                         _addState.update { it.copy(isLoading = false, isSuccess = true) }
                         // Refresh the goal list

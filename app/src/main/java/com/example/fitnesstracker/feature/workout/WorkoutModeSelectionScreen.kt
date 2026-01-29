@@ -14,9 +14,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.fitnesstracker.core.analytics.FirebaseAnalyticsHelper
 import com.example.fitnesstracker.core.ui.theme.FitTrackerColors
 import com.example.fitnesstracker.domain.model.WorkoutMode
 
@@ -24,9 +26,13 @@ import com.example.fitnesstracker.domain.model.WorkoutMode
 @Composable
 fun WorkoutModeSelectionScreen(
     modifier: Modifier = Modifier,
+    analyticsHelper: FirebaseAnalyticsHelper,
     onNavigateBack: () -> Unit,
     onModeSelected: (WorkoutMode) -> Unit
 ) {
+    LaunchedEffect(Unit) {
+        analyticsHelper.logScreenView("Workout Mode Selection", "WorkoutModeSelectionScreen")
+    }
     Scaffold(
         modifier = modifier,
         containerColor = MaterialTheme.colorScheme.background,
@@ -62,7 +68,10 @@ fun WorkoutModeSelectionScreen(
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable { onModeSelected(WorkoutMode.LIVE_TRACKING) },
+                    .clickable {
+                        analyticsHelper.logWorkoutModeSelected(com.example.fitnesstracker.core.analytics.WorkoutMode.LIVE_TRACKING)
+                        onModeSelected(WorkoutMode.LIVE_TRACKING)
+                    },
                 shape = RoundedCornerShape(16.dp),
                 colors = CardDefaults.cardColors(containerColor = Color.White),
                 elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
@@ -139,7 +148,10 @@ fun WorkoutModeSelectionScreen(
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable { onModeSelected(WorkoutMode.MANUAL) },
+                    .clickable {
+                        analyticsHelper.logWorkoutModeSelected(com.example.fitnesstracker.core.analytics.WorkoutMode.MANUAL)
+                        onModeSelected(WorkoutMode.MANUAL)
+                    },
                 shape = RoundedCornerShape(16.dp),
                 colors = CardDefaults.cardColors(containerColor = Color.White),
                 elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
