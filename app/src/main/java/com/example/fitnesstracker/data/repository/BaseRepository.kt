@@ -11,11 +11,6 @@ import retrofit2.HttpException
  * All repositories inherit from this class to ensure consistent error handling.
  */
 open class BaseRepository {
-    
-    /**
-     * Wraps a suspending function with common error handling and Result emission.
-     * Repositories inherit this method to avoid code duplication.
-     */
     protected fun <T> handleApiCall(
         tag: String,
         apiCall: suspend () -> T

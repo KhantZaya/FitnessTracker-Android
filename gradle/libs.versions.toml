@@ -20,7 +20,6 @@ gson = "2.10.1"
 coroutines = "1.7.3"
 ksp = "1.9.24-1.0.20"
 material3 = "1.4.0"
-firebaseBom = "32.7.0"
 googleServices = "4.4.0"
 firebaseBom = "33.7.0"
 gmsPlugin = "4.4.2"
@@ -68,7 +67,6 @@ androidx-material3 = { group = "androidx.compose.material3", name = "material3",
 # Firebase
 firebase-bom = { group = "com.google.firebase", name = "firebase-bom", version.ref = "firebaseBom" }
 firebase-messaging = { group = "com.google.firebase", name = "firebase-messaging" }
-firebase-analytics = { group = "com.google.firebase", name = "firebase-analytics" }
 firebase-analytics = { group = "com.google.firebase", name = "firebase-analytics-ktx" }
 
 [plugins]
@@ -76,6 +74,5 @@ android-application = { id = "com.android.application", version.ref = "agp" }
 kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
 hilt-android = { id = "com.google.dagger.hilt.android", version.ref = "hilt" }
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
-google-services = { id = "com.google.gms.google-services", version.ref = "googleServices" }
 google-services = { id = "com.google.gms.google-services", version.ref = "gmsPlugin" }
 

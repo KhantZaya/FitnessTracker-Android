@@ -150,7 +150,7 @@ private fun WorkoutCard(
         modifier = modifier.fillMaxWidth(),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
+            containerColor = Color.White
         ),
         shape = RoundedCornerShape(16.dp)
     ) {
