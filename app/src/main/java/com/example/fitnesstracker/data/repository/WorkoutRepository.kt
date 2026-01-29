@@ -15,27 +15,14 @@ import javax.inject.Singleton
 @Singleton
 class WorkoutRepository @Inject constructor(
     private val api: FitnessApi
-) {
+) : BaseRepository() {
     /**
      * Fetches all workouts for a user.
      */
-    fun getWorkouts(userId: Int): Flow<Result<List<Workout>>> = flow {
-        emit(Result.Loading)
-        try {
-            val response = api.getWorkouts(userId)
-            // API returns a direct list of workouts
-            emit(Result.Success(response.map { it.toDomain() }))
-        } catch (e: Exception) {
-            android.util.Log.e("WorkoutRepository", "Error fetching workouts", e)
-            if (e is retrofit2.HttpException) {
-                val code = e.code()
-                val errorBody = e.response()?.errorBody()?.string()
-                emit(Result.Error("HTTP Error $code: $errorBody"))
-            } else {
-                emit(Result.Error(e.message ?: "Network error", e))
-            }
+    fun getWorkouts(userId: Int): Flow<Result<List<Workout>>> = 
+        handleApiCall("WorkoutRepository") {
+            api.getWorkouts(userId).map { it.toDomain() }
         }
-    }
 
     /**
      * Adds a new workout. Calories are calculated by the backend.
@@ -48,33 +35,21 @@ class WorkoutRepository @Inject constructor(
         latitude: Double?,
         longitude: Double?,
         workoutDate: String?
-    ): Flow<Result<Int>> = flow {
-        emit(Result.Loading)
-        try {
-            val request = AddWorkoutRequest(
-                userId = userId,
-                activityId = activityId,
-                durationMinutes = durationMinutes,
-                distanceKm = distanceKm,
-                latitude = latitude,
-                longitude = longitude,
-                workoutDate = workoutDate
-            )
-            val response = api.addWorkout(request)
-            if (response.success && response.workoutId != null) {
-                emit(Result.Success(response.workoutId))
-            } else {
-                emit(Result.Error("Failed to add workout"))
-            }
-        } catch (e: Exception) {
-            android.util.Log.e("WorkoutRepository", "Error adding workout", e)
-            if (e is retrofit2.HttpException) {
-                val code = e.code()
-                val errorBody = e.response()?.errorBody()?.string()
-                emit(Result.Error("HTTP Error $code: $errorBody"))
-            } else {
-                emit(Result.Error(e.message ?: "Network error", e))
-            }
+    ): Flow<Result<Int>> = handleApiCall("WorkoutRepository") {
+        val request = AddWorkoutRequest(
+            userId = userId,
+            activityId = activityId,
+            durationMinutes = durationMinutes,
+            distanceKm = distanceKm,
+            latitude = latitude,
+            longitude = longitude,
+            workoutDate = workoutDate
+        )
+        val response = api.addWorkout(request)
+        if (response.success && response.workoutId != null) {
+            response.workoutId
+        } else {
+            throw Exception("Failed to add workout")
         }
     }
 }

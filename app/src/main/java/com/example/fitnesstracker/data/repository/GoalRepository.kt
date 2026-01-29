@@ -18,27 +18,14 @@ import javax.inject.Singleton
 @Singleton
 class GoalRepository @Inject constructor(
     private val api: FitnessApi
-) {
+) : BaseRepository() {
     /**
      * Fetches all goals for a user.
      */
-    fun getGoals(userId: Int): Flow<Result<List<FitnessGoal>>> = flow {
-        emit(Result.Loading)
-        try {
-            val response = api.getGoals(userId)
-            // API returns a direct list of goals
-            emit(Result.Success(response.map { it.toDomain() }))
-        } catch (e: Exception) {
-            android.util.Log.e("GoalRepository", "Error fetching goals", e)
-            if (e is retrofit2.HttpException) {
-                val code = e.code()
-                val errorBody = e.response()?.errorBody()?.string()
-                emit(Result.Error("HTTP Error $code: $errorBody"))
-            } else {
-                emit(Result.Error(e.message ?: "Network error", e))
-            }
+    fun getGoals(userId: Int): Flow<Result<List<FitnessGoal>>> = 
+        handleApiCall("GoalRepository") {
+            api.getGoals(userId).map { it.toDomain() }
         }
-    }
 
     /**
      * Adds a new fitness goal.
@@ -50,32 +37,20 @@ class GoalRepository @Inject constructor(
         targetValue: Double,
         startDate: LocalDate,
         endDate: LocalDate
-    ): Flow<Result<Int>> = flow {
-        emit(Result.Loading)
-        try {
-            val request = AddGoalRequest(
-                userId = userId,
-                goalType = goalType.name,
-                activityId = activityId,
-                targetValue = targetValue,
-                startDate = startDate.format(DateTimeFormatter.ISO_DATE),
-                endDate = endDate.format(DateTimeFormatter.ISO_DATE)
-            )
-            val response = api.addGoal(request)
-            if (response.success && response.goalId != null) {
-                emit(Result.Success(response.goalId))
-            } else {
-                emit(Result.Error("Failed to add goal"))
-            }
-        } catch (e: Exception) {
-            android.util.Log.e("GoalRepository", "Error adding goal", e)
-            if (e is retrofit2.HttpException) {
-                val code = e.code()
-                val errorBody = e.response()?.errorBody()?.string()
-                emit(Result.Error("HTTP Error $code: $errorBody"))
-            } else {
-                emit(Result.Error(e.message ?: "Network error", e))
-            }
+    ): Flow<Result<Int>> = handleApiCall("GoalRepository") {
+        val request = AddGoalRequest(
+            userId = userId,
+            goalType = goalType.name,
+            activityId = activityId,
+            targetValue = targetValue,
+            startDate = startDate.format(DateTimeFormatter.ISO_DATE),
+            endDate = endDate.format(DateTimeFormatter.ISO_DATE)
+        )
+        val response = api.addGoal(request)
+        if (response.success && response.goalId != null) {
+            response.goalId
+        } else {
+            throw Exception("Failed to add goal")
         }
     }
 }
